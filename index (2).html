@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>صحبة الصلاة</title>
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@600&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#eef3f6;--ink:#122a3f;--line:#c5d3dc;--hi:#1d6b73}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1c2b;--ink:#e8eef2;--line:#294056;--hi:#6fc3bd}}
+body{margin:0 auto;max-width:440px;padding:24px;background:var(--bg);color:var(--ink);font:18px Tajawal,sans-serif}
+h1{font:600 36px "Reem Kufi",sans-serif;margin:0 0 4px}
+#next{color:var(--hi);font-weight:700;min-height:1.5em}
+label{display:flex;gap:12px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
+label span{flex:1}#who{width:100%;box-sizing:border-box;padding:12px;font:inherit}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--hi)}
+button{width:100%;margin-top:24px;padding:14px;border:0;border-radius:10px;background:var(--hi);color:var(--bg);font:700 18px Tajawal,sans-serif}
+small{display:block;margin-top:12px}
+</style>
+</head>
+<body>
+<h1>صحبة الصلاة</h1>
+<div id="next">بنجيب المواعيد…</div>
+<input id="who" maxlength="20" placeholder="اكتب اسمك" aria-label="اسمك">
+<div id="list"></div>
+<h2>صحابك النهارده</h2>
+<div id="board"></div>
+<button id="sub">فعّل تنبيهات الصلاة</button>
+<small>على الآيفون: من Safari اختار "إضافة إلى الشاشة الرئيسية" وافتح من الأيقونة الأول. المواعيد بتوقيت القاهرة.</small>
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+const BOARD_URL="https://script.google.com/macros/s/AKfycbzii9lmWBBBnOKzF1IJZcGDrlJ2cJzeic6geM3_fIIPiy-NyM7O5SKpkZUGytA1P6DGUw/exec";
+const who=document.getElementById("who");
+try{who.value=localStorage.getItem("name")||""}catch(e){}
+const APP_ID="6c986bf1-3adf-4b60-a407-cbd0d74451be";
+const path=location.pathname.replace(/[^/]*$/,"");
+window.OneSignalDeferred=window.OneSignalDeferred||[];
+OneSignalDeferred.push(os=>os.init({appId:APP_ID,serviceWorkerPath:path.slice(1)+"OneSignalSDKWorker.js",serviceWorkerParam:{scope:path}}));
+document.getElementById("sub").onclick=()=>OneSignalDeferred.push(async os=>{
+  await os.Notifications.requestPermission();
+  if(os.Notifications.permission) document.getElementById("sub").textContent="التنبيهات متفعلة ✅";
+});
+const names={Fajr:"الفجر",Dhuhr:"الظهر",Asr:"العصر",Maghrib:"المغرب",Isha:"العشاء"};
+const day=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Cairo"}).format(new Date()).replaceAll("/","-");
+fetch(`https://api.aladhan.com/v1/timingsByCity/${day}?city=Cairo&country=Egypt&method=5&iso8601=true`)
+.then(r=>r.json()).then(({data})=>{
+  let next="";
+  for(const [k,n] of Object.entries(names)){
+    const d=new Date(data.timings[k]);
+    const t=d.toLocaleTimeString("ar-EG",{hour:"numeric",minute:"2-digit",timeZone:"Africa/Cairo"});
+    if(!next&&d>new Date()) next=`الصلاة الجاية: ${n} ${t}`;
+    const l=document.createElement("label");
+    l.innerHTML=`<span>${n}</span><b>${t}</b><input type="checkbox" aria-label="صليت ${n}">`;
+    const c=l.querySelector("input"),key=day+k;
+    try{c.checked=!!localStorage.getItem(key)}catch(e){}
+    c.onchange=()=>{
+      if(!who.value.trim()){c.checked=false;who.focus();return}
+      board({name:who.value.trim(),prayer:k,done:c.checked?1:0});
+      try{c.checked?localStorage.setItem(key,1):localStorage.removeItem(key)}catch(e){}};
+    document.getElementById("list").append(l);
+  }
+  document.getElementById("next").textContent=next||"خلصت صلوات النهارده، تقبل الله";
+}).catch(()=>document.getElementById("next").textContent="المواعيد ما وصلتش، جرّب تحدّث الصفحة");
+who.onchange=()=>{try{localStorage.setItem("name",who.value.trim())}catch(e){}};
+function board(q){
+  const box=document.getElementById("board");
+  fetch(BOARD_URL+"?"+new URLSearchParams(q||{})).then(r=>r.json()).then(all=>{
+    box.textContent=Object.keys(all).length?"":"لسه محدش سجّل النهارده، ابدأ إنت";
+    for(const [name,done] of Object.entries(all)){
+      const p=document.createElement("p");
+      p.textContent=`${name}: ${done.map(k=>names[k]+" ✅").join("، ")}`;
+      box.append(p);
+    }
+  }).catch(()=>box.textContent="اللوحة ما حمّلتش، حدّث الصفحة");
+}
+board();
+setInterval(board,60000);
+</script>
+</body>
+</html>
