@@ -1,0 +1,15 @@
+name: prayers
+on:
+  schedule:
+    - cron: "0 22 * * *"
+    - cron: "30 23 * * *"
+  workflow_dispatch:
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python send.py
+        env:
+          APP_ID: ${{ secrets.APP_ID }}
+          API_KEY: ${{ secrets.API_KEY }}
