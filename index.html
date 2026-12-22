@@ -25,7 +25,7 @@ small{display:block;margin-top:12px}
 <small>على الآيفون: من Safari اختار "إضافة إلى الشاشة الرئيسية" وافتح من الأيقونة الأول. المواعيد بتوقيت القاهرة.</small>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
-const APP_ID="PUT_APP_ID_HERE";
+const APP_ID="6c986bf1-3adf-4b60-a407-cbd0d74451be";
 const path=location.pathname.replace(/[^/]*$/,"");
 window.OneSignalDeferred=window.OneSignalDeferred||[];
 OneSignalDeferred.push(os=>os.init({appId:APP_ID,serviceWorkerPath:path.slice(1)+"OneSignalSDKWorker.js",serviceWorkerParam:{scope:path}}));
